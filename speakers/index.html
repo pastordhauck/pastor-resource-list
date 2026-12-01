@@ -920,7 +920,7 @@ function spkPage(it) {
   const about = x.sum ? x.sum.split(/\n\s*\n|\n/).filter(t => t.trim()).map(t => /^#{2,4}\s*/.test(t) ? `<h3 class="sh">${esc(t.replace(/^#{2,4}\s*/, ""))}</h3>` : `<p>${esc(t)}</p>`).join("")
     : x.bio ? `<p>${esc(x.bio)}</p>` : `<p class="pending">A fuller summary of who ${esc(first)} is is being written from their own public pages.</p>`;
   return `<section class="rhero spkhero"><div class="wrap">
-    <div class="bar"><button class="circ" data-back aria-label="Back">‹</button><button class="circ" data-add="${esc(it[0])}" aria-pressed="${on}" aria-label="${on ? "Saved in My study (click to remove)" : "Save to My study"}" title="${on ? "Saved in My study" : "Save to My study"}">${on ? SI.markOn : SI.mark}</button></div>
+    <div class="bar"><button class="circ" data-back aria-label="Back">‹</button><button class="circ" data-share="${esc(it[0])}" aria-label="Share this speaker" title="Share this speaker" style="margin-left:auto;margin-right:10px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button><button class="circ" data-add="${esc(it[0])}" aria-pressed="${on}" aria-label="${on ? "Saved in My study (click to remove)" : "Save to My study"}" title="${on ? "Saved in My study" : "Save to My study"}">${on ? SI.markOn : SI.mark}</button></div>
     ${it[2] ? `<img class="pic" src="${IMG(it[2])}" alt="">` : `<span class="pic mono" aria-hidden="true">${esc(it[0].split(" ").filter(w => /^[A-Z]/.test(w)).map(w => w[0]).filter((c, i, a) => i === 0 || i === a.length - 1).join(""))}</span>`}
     <div class="txt"><span class="kindtag">${esc(x.status === "deceased" ? "In memory" + (x.life ? " · " + x.life : "") : it[3])}</span><h1>${esc(it[0])}</h1>${who ? `<p class="sub">${esc(who)}</p>` : ""}
     ${links}</div>
@@ -1209,8 +1209,11 @@ function draw() {
 }
 const redraw = () => { const y = scrollY; draw(); scrollTo(0, y); };
 const reset = () => { st.shown = 24; S.feats = {}; S.page = null; draw(); };
-function openRes(it) { S.backY = scrollY; S.page = it; draw(); scrollTo(0, 0); try { history.pushState({sp: it.x.id}, ""); } catch (e) {} }
-function closePage() { if (!S.page) return; const y = S.backY || 0; S.page = null; draw(); scrollTo(0, y); }
+const spSlug = n => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const spLink = n => location.href.split(/[?#]/)[0] + "#sp-" + spSlug(n);
+function openRes(it) { S.backY = scrollY; S.page = it; draw(); scrollTo(0, 0); try { history.pushState({sp: it.x.id}, "", "#sp-" + spSlug(it[0])); } catch (e) {} }
+function closePage() { if (/^#sp-/.test(location.hash)) try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {}
+  if (!S.page) return; const y = S.backY || 0; S.page = null; draw(); scrollTo(0, y); }
 addEventListener("popstate", closePage);   // the phone's back button closes the speaker page
 Object.assign(window, {FROWS, SPEAKERS: new Proxy([], {get: (_, i) => D[+i] ? IT(D[+i]) : undefined}), peekOpen: it => openRes(it), peekEsc: esc});
 
@@ -1262,6 +1265,9 @@ document.addEventListener("click", e => {
   if (!t.closest("[data-spk] a") && (b = t.closest("[data-spk]")) && !t.closest("[data-add]")) { openRes(IT(D[+b.dataset.spk])); return; }
   if ((b = t.closest("[data-feat]"))) { const row = b.closest(".featrow"); featTo(row, (S.feats[row.dataset.key] ?? 2) + +b.dataset.feat); return; }
   if ((b = t.closest("[data-fi]"))) { const row = b.closest(".featrow"), it = FROWS[row.dataset.key][+b.dataset.fi], i = +b.dataset.fi; if (i === (S.feats[row.dataset.key] ?? Math.min(2, FROWS[row.dataset.key].length - 1)) || matchMedia("(hover:none)").matches) openRes(it); else featTo(row, i); return; }
+  if ((b = t.closest("[data-share]"))) { const n = b.dataset.share, url = spLink(n);
+    if (navigator.share) { navigator.share({title: n + " · Speakers", url}).catch(() => {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("Link copied: " + n), () => prompt("Copy this link:", url)); return; }
   if ((b = t.closest("[data-add]"))) { const n = b.dataset.add; toggleSave(n);
     if (S.page) redraw(); else b.textContent = b.closest(".lrow") ? (saved.has(n) ? "✓ Saved" : "+ Save") : saved.has(n) ? "✓ In My study" : "+ Save to My study";
     toast(saved.has(n) ? `Added “${n}” to My study` : `Removed “${n}”`); return; }
@@ -1276,6 +1282,7 @@ const ph = () => { q.placeholder = innerWidth <= 820 ? "Search speakers…" : `S
 addEventListener("resize", ph); ph();
 // a link from Serve can open a topic straight away: ...#cat-EM (evangelistic meetings), #cat-H (health)
 const hm = location.hash.match(/^#cat-([A-Z]{1,2})$/); if (hm && CATS[hm[1]]) { if (hm[1] === "WO" || hm[1] === "SP") st.o[hm[1].toLowerCase()] = true; else st.cat = hm[1]; }
+{ const sm = location.hash.match(/^#sp-([a-z0-9-]+)$/), x = sm && D.find(y => spSlug(y.n) === sm[1]); if (x) S.page = IT(x); }   // a shared speaker link
 applyTheme(); draw();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => S.theme === "auto" && applyTheme());
 window.__spk = {st, S, D, draw, reset, IT, openRes, results: n => ranked(D.filter(passes)).slice(0, n || 5).map(x => x.n), count: () => D.filter(passes).length && ranked(D.filter(passes)).length};   // for the tests
