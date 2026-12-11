@@ -1532,7 +1532,7 @@ function drawRows(box, key){
 }
 document.addEventListener("click", e => {
   const d = e.target.closest("[data-deep]"); if (d) { const [key, i, j] = d.dataset.deep.split(":"), it = ROWSETS[key][+i].items[+j]; return it.place ? openPlace(it.place, at(e)) : openDetail(it, at(e)); }
-  const a = e.target.closest("[data-all]"); if (a) { const [key, i] = a.dataset.all.split(":"), r = ROWSETS[key][+i]; return openList("Topic", r.title.replace(/^Explore |\.$/g, ""), `${fmt(r.count ?? r.items.length)} on the list${r.items.length < (r.count ?? 0) ? `; showing the first ${r.items.length}` : ""}.`, [], r.items, at(e)); }
+  const a = e.target.closest("[data-all]"); if (a && !a.closest("#qsug")) { const [key, i] = a.dataset.all.split(":"), r = ROWSETS[key][+i]; return openList("Topic", r.title.replace(/^Explore |\.$/g, ""), `${fmt(r.count ?? r.items.length)} on the list${r.items.length < (r.count ?? 0) ? `; showing the first ${r.items.length}` : ""}.`, [], r.items, at(e)); }
   const m = e.target.closest("[data-more]"); if (m) { const key = m.dataset.more, n = Math.ceil(ROWSETS[key].length / ROWN); PAGE[key] = (PAGE[key] + 1) % n;
     const box = key === "h" ? $("lineups") : $("tRows"); drawRows(box, key); box.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"}); }
 });
@@ -2615,6 +2615,7 @@ function install(){
   const _go = go; go = function (id, name) {
     if (id === "L-topic" && SRCH(name) && stack[0].id === "L-home" && stack.length > 1) {
       const top = stack[stack.length - 1].id; stack = [stack[0]]; if (top !== "L-topic") $(top).classList.remove("on", "past"); }
+    if (id === "L-topic" && !SRCH(name)) { ["rbSpkHits", "rbVerseHits", "lpHelpHint"].forEach(b => document.getElementById(b)?.remove()); const tb = $("rbTBack"); if (tb) tb.textContent = "‹ Back"; }   // audit 10 Dec (M1): a list that is not a search drops the last search's speaker, verse and help-plan boxes
     const f = document.activeElement, r = _go.apply(this, arguments), e = stack[stack.length - 1]; e.from = f; if (SRCH(name)) e.q = ($("q") || {}).value || ""; return r; };
   // ui4 (audit 19 Nov #22): a shared #near= link opened while the app is already open
   addEventListener("hashchange", () => { if (/^#near=/.test(location.hash)) location.reload(); });
@@ -2683,7 +2684,7 @@ if ($("wsvg")) new MutationObserver(() => document.querySelectorAll("#wLabels te
     if (m.length && !sp) setTimeout(() => { const ts = $("tSub"); if (!ts) return; const k = parseInt(ts.textContent) || 0, sw = m.length === 1 ? "1 speaker" : m.length + " speakers";
       ts.textContent = /^Nothing found/.test(ts.textContent) ? sw + " found." : /^\d+ found\./.test(ts.textContent) ? `${sw} and ${k} resource${k === 1 ? "" : "s"} found.` : ts.textContent;
       if (!k) { if ($("tChips")) $("tChips").innerHTML = ""; const tc = $("tCards"); if (tc && /Nothing (matches|found)/.test(tc.textContent)) tc.innerHTML = ""; } }, 0); };   // speakers only: drop the "try these searches" chips and the empty-filters note
-  try { const s0 = search; search = function (q) { const r = s0.apply(this, arguments); try { show(String(q || "")); } catch (e) { console.error(e); } return r; }; } catch (e) { console.error(e); }
+  try { const s0 = search; search = function (q, pt) { const r = s0.apply(this, arguments); try { if (!(pt && pt.peek && !pt.peek.one)) show(String(q || "")); } catch (e) { console.error(e); } return r; }; } catch (e) { console.error(e); }   // audit 10 Dec (M1): not for as-you-type suggestions (a real peek; search_v2's NOP has .one)
 })();
 
 // ---- verse search (24 Nov 2026, work/design/verse_tags/) ----
@@ -2705,7 +2706,7 @@ if ($("wsvg")) new MutationObserver(() => document.querySelectorAll("#wLabels te
     setTimeout(() => { const ts = $("tSub"); if (!ts) return; const k = parseInt(ts.textContent) || 0, sw = r.length === 1 ? "1 story" : r.length + " stories";
       ts.textContent = /^Nothing found/.test(ts.textContent) ? sw + " found." : /^\d+ found\./.test(ts.textContent) ? `${sw} and ${k} resource${k === 1 ? "" : "s"} found.` : ts.textContent;
       if (!k) { if ($("tChips")) $("tChips").innerHTML = ""; const tc = $("tCards"); if (tc && /Nothing (matches|found)/.test(tc.textContent)) tc.innerHTML = ""; } }, 0); };
-  try { const s0 = search; search = function (q) { const r = s0.apply(this, arguments); try { show(String(q || "")); } catch (e) { console.error(e); } return r; }; } catch (e) { console.error(e); }
+  try { const s0 = search; search = function (q, pt) { const r = s0.apply(this, arguments); try { if (!(pt && pt.peek && !pt.peek.one)) show(String(q || "")); } catch (e) { console.error(e); } return r; }; } catch (e) { console.error(e); }   // audit 10 Dec (M1): not for as-you-type suggestions (a real peek; search_v2's NOP has .one)
 })();
 // ---- end verse search ----
 
@@ -3653,6 +3654,9 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
   window.LPLoad = sts => Promise.all([...new Set(sts)].filter(s => PLIDX[s] && !done[s]).map(s => wait[s] || (wait[s] = fetch("help/" + s + ".json").then(r => { if (!r.ok) throw r.status; return r.json(); })
     .then(rows => { addPlaces(rows); done[s] = 1; return 1; }).catch(() => { delete wait[s]; return 0; })))).then(a => a.reduce((x, y) => x + y, 0));
   window.LPDone = s => !!done[s] || !PLIDX[s];
+  // audit 10 Dec (M8): help places kept in My study, Recent or My notes come back after a reload: their states' lists load up front
+  addEventListener("load", () => { try { const g = (k, d) => JSON.parse(localStorage.getItem(k) || d), ks = [...g("prl-saved", "[]"), ...g("prl-recent", "[]"), ...Object.keys(g("prl-notes", "{}"))];
+    LPLoad(ks.filter(k => /^p:/.test(k) && !(typeof byKey === "function" && byKey(k))).map(k => k.split("|").pop())).then(n => { if (n && typeof pillCounts === "function") pillCounts(); }); } catch (x) {} });
   // the states with any help place within `miles` of a map spot (a box check, so places across a state line are included)
   const boxXY = s => PLIDX[s].xy || (PLIDX[s].xy = (([a, b, c, d]) => { const q = [geoXY(a, b), geoXY(a, d), geoXY(c, b), geoXY(c, d)]; return [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))]; })(PLIDX[s].b));
   const statesNear = (xy, miles) => Object.keys(PLIDX).filter(s => { const [x0, y0, x1, y1] = boxXY(s); return Math.hypot(Math.max(x0 - xy[0], 0, xy[0] - x1), Math.max(y0 - xy[1], 0, xy[1] - y1)) * MI <= miles; });
@@ -3704,6 +3708,7 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
   const $$ = id => document.getElementById(id);
   let pushed = false;
   function resultsPage(rows, c) {
+    ["rbSpkHits", "rbVerseHits", "lpHelpHint"].forEach(id => document.getElementById(id)?.remove());   // audit 10 Dec (M1): a Help near page (Near you, shared link) starts without the last search's boxes; a search adds its own after
     const any = !c || PL.some(p => mi(c.xy, p.xy) <= 60), total = rows.reduce((n, r) => n + (r.count || r.items.length), 0), qv = ($$("q").value || "").trim();
     $$("tEye").textContent = c ? "Help near" : "Search";
     $$("tTitle").textContent = c ? c.label : `“${qv || "your search"}”`;
@@ -3718,15 +3723,19 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
     if ($$("rpBack")) $$("rpBack").onclick = () => { if (pushed) history.back(); else back(0); };
     if ($$("rpMap")) $$("rpMap").onclick = () => { section("L-room"); setTimeout(() => { goLevel({level: "state", st: c.st}, NAME[c.st]); setTimeout(() => { anchor = {xy: c.xy, n: c.label, p: c.label}; const mm = window.lpMiles || 30; $("miles").value = mm; setMiles(mm); }, 700); }, 600); };
     if ($$("rpShare")) $$("rpShare").onclick = () => {
-      const url = location.href.split("#")[0] + "#near=" + encodeURIComponent(c.spec);
+      const url = location.href.split("#")[0] + "#near=" + encodeURIComponent(shareSpec(c));   // audit 10 Dec (M2): never the address typed in Settings
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { $$("rpMsg").textContent = " Link copied."; }, () => { $$("rpMsg").innerHTML = ` Copy this: <input readonly value="${e(url)}" onfocus="this.select()">`; });
     };
   }
   window.addEventListener("popstate", () => { if (pushed) { pushed = false; back(0); } });
   function setCenter(c) { if (!ready(c)) { ensure(c).then(() => setCenter(c)); return; } center = c; picks = null; msg = ""; resultsPage(rowsFor(), c); }
+  // audit 10 Dec (M2): a shared link carries a church or state as is, else a clean town ("Mankato, MN") or a ZIP (the label's, else the nearest); never typed text (self-check: work/design/audit_2026-12-10/check_main.js)
+  const nearZip = xy => { let best = "", bd = Infinity; if (xy && typeof HZIP !== "undefined") for (const z in HZIP) { const d = (HZIP[z][0] - xy[0]) ** 2 + (HZIP[z][1] - xy[1]) ** 2; if (d < bd) { bd = d; best = z; } } return best; };
+  const shareSpec = c => /^[cs]:/.test(c.spec || "") ? c.spec : "t:" + (/^[A-Za-z .'-]+, [A-Z]{2}$/.test(c.label || "") ? c.label : ((c.label || "").match(/\b\d{5}\b/) || [])[0] || nearZip(c.xy));
   function fromSpec(spec) {
     const [k, rest] = [spec.slice(0, 1), spec.slice(2)];
     if (k === "c") { const [n, p, st] = rest.split("|"), x = chFind(n, p, st); if (x) setCenter({xy: x.xy, st: x.st, label: chLabel(x), spec}); }
+    else if (k === "s") { const sp = statePlace(rest); if (sp) setCenter(sp); }   // audit 10 Dec (M2): a whole-state link ("s:MN") opens too
     else { const f = findHome(rest); if (f) setCenter({xy: f.xy, st: f.st, label: f.label, spec}); }
   }
   const open = () => {};
@@ -3760,7 +3769,7 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
   document.getElementById("gear").addEventListener("click", drawSet); drawSet();
 
   // ---- Search settings: its own panel under the search bar (sliders icon), apart from main Settings ----
-  const SS = {near: "auto", other: null, otherQ: "", miles: 0, sort: "best", only: new Set(), topics: new Set(), view: "list"};
+  const SS = {near: "auto", once: 0, other: null, otherQ: "", miles: 0, sort: "best", only: new Set(), topics: new Set(), view: "list"};
   const TOP = Object.keys(SETS).sort();
   document.head.insertAdjacentHTML("beforeend", `<style>
    #ssp{margin:10px auto 0;max-width:560px;text-align:left;background:var(--glass2);color:var(--ink);border:1px solid var(--edge);border-radius:18px;padding:14px 16px;font:inherit;backdrop-filter:blur(10px)}
@@ -3851,10 +3860,10 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
       <div class="sl">View results as<\/div>${[["list", "List"], ["map", "Map"]].map(([v, l]) => opt("view", v, l, SS.view === v)).join("")}
       <div class="row2"><button type="button" id="ssReset">Reset<\/button><button type="button" class="go" id="ssGo">Show ${nowTotal} result${nowTotal === 1 ? "" : "s"}<\/button><\/div>`;
     S("ssX").onclick = () => { ssp.hidden = true; S("qsl").setAttribute("aria-expanded", "false"); };
-    S("ssReset").onclick = () => { Object.assign(SS, {near: "auto", other: null, otherQ: "", miles: 0, sort: "best", view: "list"}); SS.only.clear(); SS.topics.clear(); drawSS(); };
+    S("ssReset").onclick = () => { Object.assign(SS, {near: "auto", once: 0, other: null, otherQ: "", miles: 0, sort: "best", view: "list"}); SS.only.clear(); SS.topics.clear(); drawSS(); };
     ssp.querySelectorAll("[data-g]").forEach(b => b.onclick = () => {
       const g = b.dataset.g, v = b.dataset.v;
-      if (g === "near") { SS.near = v; SS.other = null; SS.otherQ = ""; } else if (g === "miles") SS.miles = +v; else if (g === "sort") SS.sort = v; else if (g === "view") SS.view = v;
+      if (g === "near") { SS.near = v; SS.other = null; SS.otherQ = ""; SS.once = v === "any" ? 1 : 0; }   // audit 10 Dec (M4): "Anywhere" is for one search, as its line says else if (g === "miles") SS.miles = +v; else if (g === "sort") SS.sort = v; else if (g === "view") SS.view = v;
       else if (g === "only") SS.only.has(v) ? SS.only.delete(v) : SS.only.add(v);
       else if (g === "topic") SS.topics.has(v) ? SS.topics.delete(v) : SS.topics.add(v);
       else if (g === "topicsAll") SS.topics.clear();
@@ -3888,7 +3897,7 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
     if (!ready(centerNow())) { ensure(centerNow()).then(runSS); return; }
     const r = compute(); ssp.hidden = true; S("qsl").setAttribute("aria-expanded", "false");
     if ((SS.near === "any" || (SS.near === "auto" && !autoCenter())) && !SS.only.size && !SS.topics.size && SS.sort === "best" && (S("q").value || "").trim()) { S("qform").requestSubmit(); return; }   // plain search keeps the main search page
-    window.lpMiles = SS.miles; center = r.c; resultsPage(r.rows, r.c);
+    window.lpMiles = SS.miles; center = r.c; resultsPage(r.rows, r.c); if (SS.once) SS.once = 2;   // audit 10 Dec (M4): this was the one search
     if (SS.view === "map" && r.c) setTimeout(() => { const m = document.getElementById("rpMap"); m && m.click(); }, 150);
   }
   // "near me" with no saved place (search test, 16 Nov 2026): ask for a ZIP or town in the search settings box; Enter there runs the same search near it
@@ -3901,8 +3910,9 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
   // plain sentences: "find a food shelf near my home church", "camp near me", "Korean church near Minneapolis, MN" (8 Nov 2026)
   function parseNear() {
     const qi = S("q"); let q = qi.value, m;
-    if ((m = q.match(/\s*\b(?:near|close to|around|by)\s+(?:my\s+)?(?:home\s+)?church\b\s*/i))) { SS.near = "church"; SS.other = null; SS.otherQ = ""; q = q.replace(m[0], " "); }
-    else if ((m = q.match(NEARME))) { SS.near = "me"; SS.other = null; SS.otherQ = ""; q = q.replace(m[0], " "); }
+    if (SS.once === 2) { SS.near = "auto"; SS.other = null; SS.otherQ = ""; SS.once = 0; } else if (SS.once) SS.once = 2;   // audit 10 Dec (M4): "near my church", "near me" and "Anywhere" last one search, then back to Default
+    if ((m = q.match(/\s*\b(?:near|close to|around|by)\s+(?:my\s+)?(?:home\s+)?church\b\s*/i))) { SS.near = "church"; SS.once = 2; SS.other = null; SS.otherQ = ""; q = q.replace(m[0], " "); }
+    else if ((m = q.match(NEARME))) { SS.near = "me"; SS.once = 2; SS.other = null; SS.otherQ = ""; q = q.replace(m[0], " "); }
     else if ((m = q.match(/(?:^|\s+)\b(?:near|around|close to|in)\s+(\d{5}|[a-z .'-]+,\s*[a-z]{2}|[a-z .'-]+)\s*$/i)) && !/^(a|an|the|my|our|his|her|their|this|that|your)\s/i.test(m[1].trim()) && !(typeof NAME !== "undefined" && Object.keys(NAME).some(k => NAME[k].toLowerCase() === m[1].trim().toLowerCase())) && (/^(near|around|close)/i.test(m[0].trim()) || /\d{5}|,/.test(m[1]) || /\s[A-Z]{2}$/.test(m[1].trim()) || new RegExp(`\\s(${STRE})$`, "i").test(m[1].trim()))) {   // "in Fargo ND", "in Boise idaho"; "near 56258" at the start too; "close to our town" is not a town
       const pl = findPlace(m[1]); if (pl) { SS.near = "other"; SS.other = SS.typed = pl; SS.otherQ = m[1].trim(); q = q.slice(0, m.index); } }
     // a state name alone ("food pantry in Minnesota", "... in MN"): search that whole state
@@ -3938,7 +3948,9 @@ const SPK = {"https://americanchristianministries.org/?s=&spid=asscherick-david-
   }
   // a town name in several states with no state typed ("Duluth"): the biggest one (TOWNPICK, add_local_draft.py), not the first listed
   const pickSt = q => typeof TOWNPICK !== "undefined" && q && !/[,\d]/.test(q) ? TOWNPICK[flatq(q.trim().replace(/^st\.?\s/i, "saint "))] : "";
-  if (typeof findHome === "function") { const _fh = findHome; findHome = function (q) { const ps = pickSt(q); return (ps && _fh(`${q.trim()}, ${ps}`)) || _fh(q) || fuzzyHome(q); }; }
+  // audit 10 Dec (M9): Settings reads "Mankato MN" / "Albany New York" (no comma) as "Mankato, MN" when the last word is a real state, as the search box does
+  const commaSt = q => { const m = (q || "").trim().match(new RegExp(`^([^,\\d]*?[a-z.'])\\s+(${STRE}|[a-z]{2})$`, "i")), s = m && (STN[m[2].toLowerCase()] || (Object.values(STN).includes(m[2].toUpperCase()) ? m[2].toUpperCase() : "")); return s ? `${m[1]}, ${s}` : ""; };
+  if (typeof findHome === "function") { const _fh = findHome; findHome = function (q) { const ps = pickSt(q), cs = commaSt(q); return (ps && _fh(`${q.trim()}, ${ps}`)) || (cs && _fh(cs)) || _fh(q) || fuzzyHome(q); }; }
   function statePlace(sc) {   // a whole state as a search place: its middle point, and stateOnly so lists keep to that state
     if (typeof NAME === "undefined" || !NAME[sc]) return null; const pts = P.filter(y => y.st === sc && y.xy); if (!pts.length) return null;
     return {xy: [pts.reduce((a, y) => a + y.xy[0], 0) / pts.length, pts.reduce((a, y) => a + y.xy[1], 0) / pts.length], st: sc, label: NAME[sc], spec: "s:" + sc, stateOnly: true}; }
@@ -5655,8 +5667,9 @@ window.SV3 = (() => {
   // repeat call from its own fallback (peek === NOP) skips the ranking, whose result was thrown away
   const NOP = Object.assign(() => null, {one: 1});
   function nothing(raw, pt) {
+    if (pt.peek) return pt.peek([], 0);   // audit 10 Dec (M1): as-you-type suggestions draw no speaker/verse boxes
     try { _s.call(this, raw, Object.assign([], pt, {peek: NOP})); } catch (e) {}   // speaker name pills (rb.js) still run
-    if (pt.peek) return pt.peek([], 0);
+
     // three searches to try: synonym words and topic names that share a word start with the query, then common topics
     const qw = toks(norm(raw)).filter(w => w.length > 3 && !STOPW.has(w)).map(w => w.slice(0, 4));
     const near = qw.length ? [...Object.keys(SYN), ...new Set(ITEMS.flatMap(x => x.sets))].filter(k => toks(norm(k)).some(t => qw.some(p => t.startsWith(p)))) : [];
@@ -5701,7 +5714,7 @@ window.SV3 = (() => {
       if (!pt.peek && typeof window.lpHelpHint === "function") window.lpHelpHint(raw); return r; }   // nothing (or only stop words): the older search and its backup
     const list = hits.slice(0, pt.all ? hits.length : 400).map(h => h[1]);
     const side = () => { try { _s.call(this, raw, Object.assign([], pt, {peek: NOP})); } catch (e) { console.error(e); } };   // speaker pills (rb.js) as before
-    if (pt.peek) { side(); return pt.peek(list, hits.length); }
+    if (pt.peek) return pt.peek(list, hits.length);   // audit 10 Dec (M1): no side() while typing, so no speaker/verse boxes on the page behind
     const $ = id => document.getElementById(id); if ($("tq")) $("tq").value = raw;
     const grp = new Map(); list.forEach(x => { const g = x.place ? "Adventist churches" : (x.sets && x.sets[0]) || x.c || "Other"; (grp.get(g) || grp.set(g, []).get(g)).push(x); });
     if (grp.size > 1) { const rows = [...grp].map(([title, items]) => ({title, count: items.length, items}));
@@ -6387,7 +6400,7 @@ window.PRLM = (() => {
 
 /* Screenshot harness: only runs when the page is opened with #shot=NAME (used to take real pictures of the real app for the welcome tour). Never runs for visitors. */
 (() => {
-  const m = location.hash.match(/^#shot=(\w+)/); if (!m) return;
+  const m = location.hash.match(/^#shot=(\w+)/); if (!m || !/^(|localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;   // audit 10 Dec (M7): only on this PC (file:// or localhost; make_shots.py), so a #shot= link never overwrites a visitor's saved home and church
   const name = m[1], sleep = ms => new Promise(r => setTimeout(r, ms)), el = s => document.getElementById(s);
   try { localStorage.setItem("prl-tour-seen", "1"); } catch (e) {}
   const prep = !["settings_top", "settings_saved"].includes(name);

@@ -675,6 +675,7 @@ html.hidebars .opts.stuck{transform:translateY(calc(-100% - var(--subh)))}
 .frame{grid-template-columns:1fr}
 .opt.set{color:var(--ink)}
 .menu .ind{padding-left:26px}
+.menu{overflow-y:auto;overscroll-behavior:contain}   /* audit 10 Dec: PC drop-downs scroll inside themselves too (the long All topics list ran off the screen) */
 @media (max-width:820px){.menu button{min-height:44px;align-items:center}}   /* 16 Nov (Daniel): 44px drop-down options on phones */
 .menu .mh{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 12px 4px;pointer-events:none}
 .showmore{display:block;margin:26px auto 0}
@@ -878,7 +879,7 @@ function optsRow(items, withViews) {
 }
 const gcard = (it, attrs, sub) => `<button class="card" ${attrs}>${tileHTML(it)}<b>${esc(it[0])}</b><small>${esc(sub)}</small></button>`;
 const cardHTML = (it, ri, ii) => `<button class="card" data-r="${ri}" data-i="${ii}"><img src="${IMG(it[2])}" alt="" loading="lazy"><b>${esc(it[0])}</b><small>${esc(it[1])}</small></button>`;
-const lrow = (it, attrs) => `<div class="li lrow" ${attrs || ""}>${tileHTML(it)}<div class="ltext"><small class="lk">${esc(it[3])}${it[1] ? " · " + esc(it[1]) : ""}</small><b>${esc(it[0])}</b>${it[4] ? `<p>${esc(it[4])}</p>` : ""}</div><div class="lacts"><button class="btn pri" data-add="${esc(it[0])}">${S.kit.has(it[0]) ? "✓ Saved" : "+ Save"}</button>${it[1] ? `<a class="btn sec" href="${esc(it[6])}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>`;
+const lrow = (it, attrs) => `<div class="li lrow" ${attrs || ""}>${tileHTML(it)}<div class="ltext"><small class="lk">${esc(it[3])}${it[1] ? " · " + esc(it[1]) : ""}</small><b tabindex="0" role="button">${esc(it[0])}</b>${it[4] ? `<p>${esc(it[4])}</p>` : ""}</div><div class="lacts"><button class="btn pri" data-add="${esc(it[0])}">${S.kit.has(it[0]) ? "✓ Saved" : "+ Save"}</button>${it[1] ? `<a class="btn sec" href="${esc(it[6])}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div></div>`;
 const detailsHTML = it => `<div class="k">${esc(it[3])}</div><h3>${esc(it[0])}</h3><p>${esc(it[4])}</p><p class="alld">Click for all the details ›</p><div class="acts"><button class="btn pri" data-add="${esc(it[0])}">${S.kit.has(it[0]) ? "✓ In My study" : "+ Save to My study"}</button>${it[1] ? `<a class="btn sec" href="${esc(it[6])}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div>`;
 
 
@@ -1012,7 +1013,7 @@ function placePop(el, anchor, alignRight) {
 
 
 // the mockup's newer speaker profiles (long "full profile", the 5 new summaries) are real data: they replace the live text for those speakers
-D.forEach(x => { if (SPKD[x.n]) Object.assign(x, SPKD[x.n]); });
+D.forEach(x => { const s = SPKD[x.n]; if (!s) return; const {c, ...rest} = s; Object.assign(x, rest); if (Array.isArray(c) && c.length) x.c = c; });   // audit 10 Dec: an empty mockup topic list must not wipe the real topics
 const one = v => Array.isArray(v) ? (v[0] && v[0].u) || "" : v || "";
 
 // ---- search and filters, from the live page (same scoring, typo tolerance, unions) ----
@@ -1208,13 +1209,17 @@ function draw() {
   reveal();
 }
 const redraw = () => { const y = scrollY; draw(); scrollTo(0, y); };
-const reset = () => { st.shown = 24; S.feats = {}; S.page = null; draw(); };
+// audit 10 Dec (S5): a search or filter while a speaker page is open also drops its #sp- link and history entry (as the page's Back does)
+const reset = () => { if (S.page) { if (history.state && history.state.sp !== undefined) history.back(); else if (/^#sp-/.test(location.hash)) try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {} }
+  st.shown = 24; S.feats = {}; S.page = null; draw(); };
 const spSlug = n => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const spLink = n => location.href.split(/[?#]/)[0] + "#sp-" + spSlug(n);
+const spHash = () => { const sm = location.hash.match(/^#sp-([a-z0-9-]+)$/); return sm && D.find(y => spSlug(y.n) === sm[1]); };   // audit 10 Dec: on load and on Forward
 function openRes(it) { S.backY = scrollY; S.page = it; draw(); scrollTo(0, 0); try { history.pushState({sp: it.x.id}, "", "#sp-" + spSlug(it[0])); } catch (e) {} }
 function closePage() { if (/^#sp-/.test(location.hash)) try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {}
   if (!S.page) return; const y = S.backY || 0; S.page = null; draw(); scrollTo(0, y); }
-addEventListener("popstate", closePage);   // the phone's back button closes the speaker page
+// the phone's back button closes the speaker page; audit 10 Dec (S4): Forward to a #sp- entry opens that speaker again
+addEventListener("popstate", () => { const x = spHash(); if (x) { S.page = IT(x); draw(); scrollTo(0, 0); } else closePage(); });
 Object.assign(window, {FROWS, SPEAKERS: new Proxy([], {get: (_, i) => D[+i] ? IT(D[+i]) : undefined}), peekOpen: it => openRes(it), peekEsc: esc});
 
 // ---- drop-downs: Topic, Based in (unions and their states), More filters ----
@@ -1273,7 +1278,8 @@ document.addEventListener("click", e => {
     toast(saved.has(n) ? `Added “${n}” to My study` : `Removed “${n}”`); return; }
   if (!t.closest("a,button") && (b = t.closest(".finfo"))) { const row = b.closest(".featrow"), items = FROWS[row.dataset.key]; openRes(items[S.feats[row.dataset.key] ?? Math.min(2, items.length - 1)]); return; }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePops(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePops();
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".lrow b[role=button]")) { e.preventDefault(); e.target.click(); } });   // audit 10 Dec (S6): List rows open with the keyboard
 // search: as you type (short pause) and on Search
 let tm; const q = $("#q");
 q.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => { st.q = q.value.trim(); reset(); }, 200); });
@@ -1282,7 +1288,7 @@ const ph = () => { q.placeholder = innerWidth <= 820 ? "Search speakers…" : `S
 addEventListener("resize", ph); ph();
 // a link from Serve can open a topic straight away: ...#cat-EM (evangelistic meetings), #cat-H (health)
 const hm = location.hash.match(/^#cat-([A-Z]{1,2})$/); if (hm && CATS[hm[1]]) { if (hm[1] === "WO" || hm[1] === "SP") st.o[hm[1].toLowerCase()] = true; else st.cat = hm[1]; }
-{ const sm = location.hash.match(/^#sp-([a-z0-9-]+)$/), x = sm && D.find(y => spSlug(y.n) === sm[1]); if (x) S.page = IT(x); }   // a shared speaker link
+{ const x = spHash(); if (x) S.page = IT(x); }   // a shared speaker link
 applyTheme(); draw();
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => S.theme === "auto" && applyTheme());
 window.__spk = {st, S, D, draw, reset, IT, openRes, results: n => ranked(D.filter(passes)).slice(0, n || 5).map(x => x.n), count: () => D.filter(passes).length && ranked(D.filter(passes)).length};   // for the tests

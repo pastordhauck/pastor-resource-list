@@ -351,7 +351,7 @@ body[data-sub=recipes] .week-title,body[data-sub=connect] .week-title,body[data-
 .sheet .qr{width:70px;height:70px;border:1px solid var(--ln);float:right;margin-left:8px;display:grid;place-content:center;font-size:9px;color:var(--acc)}
 .sheet .foot{text-align:center;color:var(--acc);font-size:10px;margin-top:18px}
 @media(max-width:680px){.sheet{padding:18px 14px;font-size:11px}.sheet .three,.sheet .cards4{grid-template-columns:1fr}}
-@media print{body>*{display:none!important}#printRoot{display:block!important}#printRoot .sheet{box-shadow:none;max-width:none;padding:0;border-radius:0;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{/* audit 10 Dec (V10) */html.printing body>*{display:none!important}html.printing #printRoot{display:block!important}#printRoot .sheet{box-shadow:none;max-width:none;padding:0;border-radius:0;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 .hright{display:inline-flex;align-items:center;gap:6px}
 .hbtn{flex:none;border:1px solid var(--edge);background:var(--glass);color:var(--ink);border-radius:999px;width:34px;height:34px;font:700 15px system-ui;cursor:pointer;display:grid;place-content:center;padding:0}
@@ -398,7 +398,19 @@ body[data-sub=recipes] .week-title,body[data-sub=connect] .week-title,body[data-
 
 /* audit 18 Nov 2026: recipe Edit (a private copy) hidden from the public; My study keeps its own Edit */
 [data-editrec]{display:none!important}
-</style><style>/* quick fix 12 Nov 2026 */ html body .hero{min-height:0!important} html body .hero .hero-copy{padding-top:56px!important;padding-bottom:40px!important}</style></head><body>
+</style><style>/* quick fix 12 Nov 2026 */ html body .hero{min-height:0!important} html body .hero .hero-copy{padding-top:56px!important;padding-bottom:40px!important}</style><script>/* audit 10 Dec (V2): full state names ("Marshall, Minnesota") map to their code with the page's own STN table */
+window.prlSt=(v,strict)=>{const f=(v||'').toUpperCase().replace(/[^A-Z]/g,''),S={"ALABAMA":"AL","ALASKA":"AK","ARIZONA":"AZ","ARKANSAS":"AR","CALIFORNIA":"CA","COLORADO":"CO","CONNECTICUT":"CT","DELAWARE":"DE","WASHINGTONDC":"DC","FLORIDA":"FL","GEORGIA":"GA","HAWAII":"HI","IDAHO":"ID","ILLINOIS":"IL","INDIANA":"IN","IOWA":"IA","KANSAS":"KS","KENTUCKY":"KY","LOUISIANA":"LA","MAINE":"ME","MARYLAND":"MD","MASSACHUSETTS":"MA","MICHIGAN":"MI","MINNESOTA":"MN","MISSISSIPPI":"MS","MISSOURI":"MO","MONTANA":"MT","NEBRASKA":"NE","NEVADA":"NV","NEWHAMPSHIRE":"NH","NEWJERSEY":"NJ","NEWMEXICO":"NM","NEWYORK":"NY","NORTHCAROLINA":"NC","NORTHDAKOTA":"ND","OHIO":"OH","OKLAHOMA":"OK","OREGON":"OR","PENNSYLVANIA":"PA","RHODEISLAND":"RI","SOUTHCAROLINA":"SC","SOUTHDAKOTA":"SD","TENNESSEE":"TN","TEXAS":"TX","UTAH":"UT","VERMONT":"VT","VIRGINIA":"VA","WASHINGTON":"WA","WESTVIRGINIA":"WV","WISCONSIN":"WI","WYOMING":"WY"};if(f.length<3)return f;if(S[f])return S[f];if(strict)return null;const p=Object.keys(S).filter(n=>n.startsWith(f));return p.length===1?S[p[0]]:f.slice(0,2)};
+/* audit 10 Dec (V1, V10): Print closes its window first and prints only the sheets; the browser's own Print prints the page.
+   Inside the app on a phone, a framed page prints the whole app, so the sheets print from their own top-level tab. */
+window.prlPrint=(h,dlg)=>{try{if(dlg&&dlg.open)dlg.close()}catch(e){}const H=document.documentElement;
+ if(parent!==window&&matchMedia('(pointer:coarse)').matches){const w=open('','_blank');if(w){const css=[...document.querySelectorAll('style,link[rel=stylesheet]')].map(e=>e.outerHTML).join('');
+  w.document.write('<!doctype html><html class="printing" data-style="'+(H.dataset.style||'')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+location.href+'"><title>Print</title>'+css+'<style>#printRoot{display:block!important}</style></head><body><div id="printRoot">'+h+'</div></body></html>');w.document.close();
+  let done=0;const go=()=>{if(done++)return;w.focus();w.print()};w.addEventListener('load',go);setTimeout(go,1500);return}}
+ document.getElementById('printRoot').innerHTML=h;H.classList.add('printing');window.prlOurs=1;try{print()}catch(e){}};
+addEventListener('beforeprint',()=>{if(!window.prlOurs)document.documentElement.classList.remove('printing');window.prlOurs=0});
+/* audit 10 Dec (V8): My study grid cards open with Enter or Space, like a click */
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-kopen]');if(t&&e.target===t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const r=t.getBoundingClientRect();t.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))}});
+</script></head><body>
 <svg style="display:none" aria-hidden="true"><symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4V3Z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol></svg>
 <a class="skip" href="#finder">Skip to service search</a><noscript><p class="noscript">This page needs JavaScript to find places near you and to save My study.</p></noscript>
 <header class="topbar"><div class="wrap topinner"><a class="brand" href="../"><span class="lamp"></span>My Pastor Resource List</a><nav class="main-nav" aria-label="Main navigation"><a href="../">Resources</a><span class="active" aria-current="page">Serve</span><a href="../" title="Opens the main site; choose Map room there">Map room</a></nav><nav class="trail" id="crumbs" aria-label="Where you are"></nav><span class="hright"><button id="helpBtn" class="hbtn" type="button" hidden aria-label="Help and tour" title="Help">?</button><button class="header-kit" data-open-kit><svg class="icon"><use href="#i-bag"/></svg>My study <span class="badge kit-count">0</span></button><button id="openSet" class="hbtn" type="button" aria-label="Settings" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button><button id="openPrints" class="hbtn" type="button" aria-label="Print" title="Print"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></button></span></div></header>
@@ -542,7 +554,7 @@ function updateKitButtons(){$$('.kit-count').forEach(e=>e.textContent=kit.ids.le
 function toggleSave(id){if(kit.ids.includes(id)){kit.ids=kit.ids.filter(v=>v!==id);toast('Removed from My study.')}else{kit.ids.push(id);toast('Saved to My study.')}persist();updateKitButtons();if($('#kitDialog').open)renderKit()}
 function renderKit(){$('#kitName').value=kit.name;$('#kitItems').innerHTML=kit.ids.length?kit.ids.map(id=>{const d=allItems.find(x=>x.id===id);return `<div class="kit-item"><span>${esc(d.title)}</span><button data-remove="${id}" aria-label="Remove ${esc(d.title)}">Remove</button></div>`}).join(''):'<p style="margin-top:20px">My study is ready to fill. Use “Save to My study” on any listing or recipe.</p>';$('#shareKit').disabled=!kit.ids.length;$('#shareOutput').hidden=true}
 $$('[data-open-kit]').forEach(b=>b.onclick=()=>{renderKit();openDialog('#kitDialog')});$('#saveKitName').onclick=()=>{kit.name=$('#kitName').value.trim()||'My study';persist();toast('Name saved.')};
-$('#shareKit').onclick=()=>{kit.name=$('#kitName').value.trim()||'My study';persist();const params=new URLSearchParams({kit:kit.ids.join(','),name:kit.name});const base=location.href.split('#')[0];$('#shareUrl').value=base+'#'+params.toString();$('#shareOutput').hidden=false;$('#shareNote').textContent=location.protocol==='file:'?'This local-file link works with this HTML file. A link other people can open needs the file hosted at a public URL.':'The link carries the name and the items in it. On a preview address, recipients also need access to that preview. On your public site, no login is needed.'};
+$('#shareKit').onclick=()=>{kit.name=$('#kitName').value.trim()||'My study';persist();const params=new URLSearchParams({kit:kit.ids.join(','),name:kit.name});const base=location.href.split(/[?#]/)[0]/* audit 10 Dec (V11) */;$('#shareUrl').value=base+'#'+params.toString();$('#shareOutput').hidden=false;$('#shareNote').textContent=location.protocol==='file:'?'This local-file link works with this HTML file. A link other people can open needs the file hosted at a public URL.':'The link carries the name and the items in it. On a preview address, recipients also need access to that preview. On your public site, no login is needed.'};
 $('#copyShare').onclick=async()=>{try{await navigator.clipboard.writeText($('#shareUrl').value);toast('Link copied.')}catch{$('#shareUrl').focus();$('#shareUrl').select();toast('Select and copy the highlighted link.')}};
 function detail(id){const d=allItems.find(x=>x.id===id);if(!d)return;$('#detailContent').innerHTML=`<h2 id="detailTitle">${esc(d.title)}</h2><p>${esc(d.summary)}</p>${d.time?`<dl class="dialog-details"><dt>WHEN</dt><dd>${esc(d.time)}</dd><dt>WHERE</dt><dd>${d.remote?'From home':`${esc(d.place||state.town+', MN')} · ${d.distance} mi`}</dd><dt>HOST</dt><dd>${esc(d.by)}</dd></dl>`:''}<div class="detail-buttons"><button class="save-btn" data-save="${d.id}">+ Save to My study</button>${id.startsWith('trip')?'<button class="text-btn" data-partners>Explore partner organizations →</button>':''}</div>`;updateKitButtons();openDialog('#detailDialog')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.save)toggleSave(b.dataset.save);if(b.dataset.remove)toggleSave(b.dataset.remove);if(b.hasAttribute('data-reset'))reset();if(b.dataset.detail)detail(b.dataset.detail);if(b.dataset.trip)detail(b.dataset.trip);if(b.hasAttribute('data-partners'))openDialog('#partnerDialog');if(b.dataset.date){state.selectedDate=b.dataset.date;const dt=new Date(b.dataset.date+'T12:00:00');state.day=dt.getDay();render()}if(b.dataset.pin){const d=data.find(x=>x.id===b.dataset.pin);$$('.pin').forEach(p=>p.classList.toggle('selected',p===b));$('#mapDetail').innerHTML=`<div style="min-width:0"><span class="mc-meta">● ${esc(d.time)} • ${d.distance} mi</span><strong>${esc(d.title)}</strong><p>${esc(d.by)}</p></div><button class="focusbtn" data-focus="${d.id}">Focus card</button>`;state.showAll=true;renderListings(matching());updateKitButtons();$$('.listing').forEach(l=>l.classList.toggle('focused',l.id==='listing-'+d.id))}});
@@ -603,8 +615,8 @@ function renderPlan(){$('#cnList').innerHTML=plan.cn.map(x=>`<div class="pentry"
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tshare],[data-tprint],[data-tdel]');if(!b)return;
  if(b.dataset.tdel){plan.teams.splice(+b.dataset.tdel,1);savePlan();renderPlan();return}
  const c=plan.teams[+(b.dataset.tshare||b.dataset.tprint)];
- if(b.dataset.tshare!==undefined){const {phone,...pub}=c;const url=location.href.split('#')[0]+'#team='+encodeURIComponent(JSON.stringify(pub));navigator.clipboard?.writeText(url).then(()=>toast('Share link copied. It has no phone numbers.'),()=>toast('Share link ready (no phone numbers).'))}
- else toast('Print and download with every detail will work on the live site.')});
+ if(b.dataset.tshare!==undefined){const {phone,...pub}=c;const url=location.href.split(/[?#]/)[0]/* audit 10 Dec (V11) */+'#team='+encodeURIComponent(JSON.stringify(pub));navigator.clipboard?.writeText(url).then(()=>toast('Share link copied. It has no phone numbers.'),()=>toast('Share link ready (no phone numbers).'))}
+ else openPrintCenter('4')});/* audit 10 Dec (V6) */
 $('#openPost2').onclick=()=>openDialog('#postDialog');
 plan.pdays=plan.pdays||[{},{},{},{},{},{},{}];plan.signups=plan.signups||[];plan.pgroups=plan.pgroups||[];
 const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sabbath'];
@@ -641,9 +653,9 @@ function renderKitInline(){const box=$('#kitInline');if(!box)return;const inp=$(
  const groups={};kit.ids.forEach(id=>{const d=allItems.find(x=>x.id===id);if(d)(groups[kindOf(id)]=groups[kindOf(id)]||[]).push(d)});
  box.innerHTML=Object.keys(groups).length?Object.entries(groups).map(([g,ds])=>`<div class="kgroup"><h6>${g} <small class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· ${SRC[g]||''}</small></h6>`+ds.map(d=>`<div class="kititem"><span>${esc(d.title)}</span><button data-remove="${d.id}">Remove</button></div>`).join('')+'</div>').join(''):'<p class="small muted">My study is empty. Add ways to serve, idea cards and resources.</p>'}
 plan.events=plan.events||[];plan.ourIdeas=plan.ourIdeas||[];plan.fu=plan.fu||{};
-function renderGroups(){const g=plan.pdays.map((d,i)=>({...d,i})).filter(d=>(d.leader||'').trim());
- $('#gList').innerHTML=g.length?g.map(d=>`<div class="gitem"><b>${DN[d.i]}</b><br>${esc(d.time||'Time to be set')} · ${d.fmt==='Z'?'Zoom':'In person'}${d.loc&&d.fmt!=='Z'?' · '+esc(d.loc):''}<br><small class="muted">Led by ${esc(d.leader.split(' ')[0])}</small><div class="join">To join, contact ${esc(plan.coName||'the prayer coordinator')}${plan.coContact?' · '+esc(plan.coContact):''}</div></div>`).join(''):'<p class="note">No groups yet. Leaders add their day below.</p>'}
-$('#churchLink').onclick=()=>{const pub=plan.pdays.map(d=>({leader:(d.leader||'').split(' ')[0],time:d.time||'',fmt:d.fmt||'IP',loc:d.fmt==='Z'?'':(d.loc||'')}));const url=location.href.split('#')[0]+'#prayer='+encodeURIComponent(JSON.stringify({co:plan.coName||'',form:okForm(plan.coForm)||'',groups:pub}));
+function renderGroups(){/* audit 10 Dec (V3) */const lg=viaLink&&Array.isArray(viaLink.groups)?viaLink.groups:null;const g=(lg||plan.pdays).map((d,i)=>({...d,i})).filter(d=>(d.leader||'').trim());
+ $('#gList').innerHTML=g.length?g.map(d=>`<div class="gitem"><b>${DN[d.i]}</b><br>${esc(d.time||'Time to be set')} · ${d.fmt==='Z'?'Zoom':'In person'}${d.loc&&d.fmt!=='Z'?' · '+esc(d.loc):''}<br><small class="muted">Led by ${esc(d.leader.split(' ')[0])}</small><div class="join">To join, contact ${esc((lg&&viaLink.co)||plan.coName||'the prayer coordinator')}${!lg&&plan.coContact?' · '+esc(plan.coContact):''}</div></div>`).join(''):'<p class="note">No groups yet. Leaders add their day below.</p>'}
+$('#churchLink').onclick=()=>{const pub=plan.pdays.map(d=>({leader:(d.leader||'').split(' ')[0],time:d.time||'',fmt:d.fmt||'IP',loc:d.fmt==='Z'?'':(d.loc||'')}));const url=location.href.split(/[?#]/)[0]/* audit 10 Dec (V11) */+'#prayer='+encodeURIComponent(JSON.stringify({co:plan.coName||'',form:okForm(plan.coForm)||'',groups:pub}));
  navigator.clipboard?.writeText(url).then(()=>toast('Church prayer link copied. No phone numbers or emails are in it.'),()=>toast('Church prayer link ready (no phones or emails).'))};
 let impMode='events';
 function openImport(mode){impMode=mode;const items=kit.ids.map(id=>allItems.find(x=>x.id===id)).filter(Boolean).filter(d=>mode==='events'?kindOf(d.id)==='Places and events':true);
@@ -871,7 +883,7 @@ const _ukb15=updateKitButtons;updateKitButtons=function(){_ukb15();renderKitView
  addEventListener('resize',()=>tour.classList.contains('on')&&highlight(i));
  /* tour off until Daniel finishes it: if(!ls('serve-tour-seen'))setTimeout(open,1200) */})();
 
-$('#prGo').onclick=()=>{$('#printRoot').innerHTML=$('#prBody').innerHTML;try{window.print()}catch{}toast('On the live site this opens your printer. Drafts can only show the preview.')};
+$('#prGo').onclick=()=>prlPrint($('#prBody').innerHTML,$('#prDlg'));/* audit 10 Dec (V1, V6) */
 
 renderPlan();
 window.addEventListener('hashchange',importHash);
@@ -882,7 +894,7 @@ function placePins(){mapZoom(0);const items=matching().filter(d=>!d.remote);cons
 addEventListener('resize',()=>mapZoom(0));
 function showSub(s){document.body.dataset.sub=s;['find','recipes','connect'].forEach(k=>$('#sub-'+k).hidden=k!==s);$$('[data-sub]').forEach(b=>b.classList.toggle('on',b.dataset.sub===s));updateFollow()}
 $$('[data-sub]').forEach(b=>b.onclick=()=>showSub(b.dataset.sub));
-$$('[data-subgo]').forEach(b=>b.onclick=()=>{showSub(b.dataset.subgo);$('.weekbar').scrollIntoView({block:'start'})});
+$$('[data-subgo]').forEach(b=>b.onclick=()=>{showSub(b.dataset.subgo);$('.weekbar')?.scrollIntoView/* audit 10 Dec (V7) */({block:'start'})});
 $('#refineToggle').onclick=()=>{const w=$('#filterWrap');w.hidden=!w.hidden;$('#refineToggle').textContent='Refine by who, when, or what '+(w.hidden?'▾':'▴')};
 
 function updateFollow(){const m=$('#mapShell').getBoundingClientRect();$('#followPanel').hidden=!(!$('#sub-find').hidden&&m.height>0&&m.top<40)}
@@ -891,12 +903,13 @@ $('#followMapBtn').onclick=()=>$('#mapSection').scrollIntoView({block:'start'});
 $('#followSearch').oninput=()=>{$('#keyword').value=$('#followSearch').value;$('#keyword').dispatchEvent(new Event('input'))};$('#followSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#followSearch').blur()}};
 $('#keyword').addEventListener('input',()=>{$('#followSearch').value=$('#keyword').value});
 placePins();updateKitButtons();
-$$('[data-wk]').forEach(b=>b.onclick=()=>setWeek(+b.dataset.wk));$$('[data-wkstep]').forEach(b=>b.onclick=()=>setWeek(wk+ +b.dataset.wkstep));$('[data-wkstep="-1"]').disabled=true;
+/* audit 10 Dec (V4) */$$('button[data-wk]').forEach(b=>b.onclick=()=>setWeek(+b.dataset.wk));$$('[data-wkstep]').forEach(b=>b.onclick=()=>setWeek(wk+ +b.dataset.wkstep));$('[data-wkstep="-1"]').disabled=true;
 render();updateChurch();importHash();
 
 // ---- draft 16: "Tell the coordinator" (A) with the church's own sign-up form as an option (B); nothing is stored online ----
 function okForm(u){u=(u||'').trim();return /^https:\/\/[^\s<>"]+$/i.test(u)?u:''}
-let viaLink=null;try{const m=location.hash.match(/prayer=([^&]+)/);if(m)viaLink=JSON.parse(decodeURIComponent(m[1]))}catch{}   // opened from a church prayer link
+var viaLink=null;/* audit 10 Dec (V3): var, so renderGroups can read it before this line runs */try{const m=location.hash.match(/prayer=([^&]+)/);if(m)viaLink=JSON.parse(decodeURIComponent(m[1]))}catch{}   // opened from a church prayer link
+/* audit 10 Dec (V3, V5) */document.addEventListener('DOMContentLoaded',()=>{if(viaLink){renderGroups();goChurch(1)}const tm=location.hash.match(/team=([^&]+)/);if(tm)try{const c=JSON.parse(decodeURIComponent(tm[1]));$('#prBody').innerHTML=tcardHTML(c,-1).replace(/<div class="tact">[\s\S]*?<\/div>/,'');$('#prDlg').showModal()}catch(e){}});
 const mb={days:[],fmt:'IP',lead:'no'};
 function contactKind(c){c=(c||'').trim();if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c))return'mail';if((c.match(/\d/g)||[]).length>=7)return'sms';return''}
 function renderTell(){const co=(viaLink&&viaLink.co)||plan.coName||'',form=okForm((viaLink&&viaLink.form)||plan.coForm),contact=viaLink?'':(plan.coContact||'');   // a shared link never brings a phone or email
@@ -1268,7 +1281,7 @@ renderTell();
    PS.addEventListener('click',e=>{const k=e.target.closest('[data-psk]'),l=e.target.closest('[data-psl]'),c=e.target.closest('[data-c]');
     if(k){psK=k.dataset.psk;draw()}else if(l){prefs.look=l.dataset.psl;savePrefs();applyPrefs();draw()}else if(c){psC=c.dataset.c;draw()}});
    document.getElementById('psX').onclick=()=>PS.close();
-   document.getElementById('psGo').onclick=()=>{document.getElementById('printRoot').innerHTML=document.getElementById('psPrev').innerHTML;try{window.print()}catch{}toast('On the live site this opens your printer. Drafts can only show the preview.')};
+   document.getElementById('psGo').onclick=()=>prlPrint(document.getElementById('psPrev').innerHTML,PS);/* audit 10 Dec (V1, V6) */
    window.openPrintCenter=k=>{if(k)psK=k;draw();if(!PS.open)PS.showModal()};
    openPrint=k=>openPrintCenter(k);
    const op=document.getElementById('openPrints');if(op)op.onclick=()=>openPrintCenter()}}
@@ -1327,11 +1340,11 @@ renderTell();
    if(zm){const p=PLACES.z[zm[2]];if(!p)return null;let near=null,bd=1e9,big=null,bs=0;for(const k in PLACES.t){if(!k.endsWith('|'+p[2]))continue;const d=mi(p,PLACES.t[k]),s=PLACES.t[k][2]/(1+d)/(1+d);if(d<bd){bd=d;near=k}if(d<30&&s>bs){bs=s;big=k}}if(big)near=big;
     return {label:near?near.replace('|',', '):'ZIP '+zm[2]+', '+p[2],ll:[p[0],p[1]]}}
    let m=q.split(',').map(x=>x.trim());if(m.length<2){const r=q.trim().match(/^(.+?) +([A-Za-z]{2})$/);if(r)m=[r[1],r[2]]}
-   const t=flat(m[0]),s=(m[1]||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,2);let best=null;
+   const t=flat(m[0]),s=prlSt(m[1])/* audit 10 Dec (V2) */;let best=null;
    for(const pass of [0,1]){for(const k in PLACES.t){const i=k.lastIndexOf('|'),ks=k.slice(i+1);if(s&&ks!==s)continue;const fn=flat(k.slice(0,i));
      if(pass?t.length>3&&fn.startsWith(t):fn===t){if(!best||PLACES.t[k][2]>best[1][2])best=[k,PLACES.t[k]]}}if(best)break}
    return best?{label:best[0].replace('|',', '),ll:[best[1][0],best[1][1]]}:null}
-  function rfFindTown(q,kw,ex){const m=q.split(',').map(x=>x.trim()),t=flat(m[0]),s=(m[1]||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,2);let best=null;
+  function rfFindTown(q,kw,ex){const m=q.split(',').map(x=>x.trim()),t=flat(m[0]),s=prlSt(m[1])/* audit 10 Dec (V2) */;let best=null;
    for(const k in TOWNS){const [n,ks]=k.split('|');if(s&&ks!==s)continue;const fn=flat(n);if(fn===t){if(rfBig(k,best))best=[k,TOWNS[k]]}}
    if(!best&&!kw&&!ex)for(const k in TOWNS){const [n,ks]=k.split('|');if(s&&ks!==s)continue;if(flat(n).startsWith(t)&&t.length>2){if(rfBig(k,best))best=[k,TOWNS[k]]}}
    // Sound-alike or misspelled towns (Daniel, 12 Nov 2026: voice typing writes "Wyndham" for Windom): same Soundex or at most 2 letters off,
@@ -1479,8 +1492,8 @@ renderTell();
   $('#location').addEventListener('focus',()=>{ready().catch(()=>{})},{once:true});
   let liveT=0;$('#location').addEventListener('input',()=>{clearTimeout(liveT);const v=$('#location').value.trim();
    if(!v){if(center){center=null;lastRows=[];try{localStorage.removeItem('serve-town')}catch{}rfDraw()}return}
-   liveT=setTimeout(async()=>{try{await ready()}catch{return}const m=v.split(',').map(x=>x.trim()),t=flat(m[0]),s=(m[1]||'').toUpperCase().replace(/[^A-Z]/g,'');
-    if(s.length===1||!t)return;let best=null;
+   liveT=setTimeout(async()=>{try{await ready()}catch{return}const m=v.split(',').map(x=>x.trim()),t=flat(m[0]),s=prlSt(m[1],1);/* audit 10 Dec (V2): no jump on a half-typed state name */
+    if(s===null||s.length===1||!t)return;let best=null;
     for(const k in TOWNS){const [n,ks]=k.split('|');if(s&&ks!==s.slice(0,2))continue;if(flat(n)===t&&(rfBig(k,best)))best=[k,TOWNS[k]]}
     if(!best)return;const label=best[0].replace('|',', ');if(center&&center.label===label)return;rfGo([best[1][0],best[1][1]],label)},600)});
   const WHAT={food:[0,3],practical:[1,2,5,6],visiting:[4]};
@@ -1724,7 +1737,7 @@ renderTell();
   if(typeof toggleSave==='function'){const _t2=toggleSave;toggleSave=function(id){const r=_t2.apply(this,arguments);if(id.startsWith(SK)&&!kit.ids.includes(id)){const n=id.slice(SK.length);
    try{const a=JSON.parse(localStorage.getItem('prl-kit-speakers')||'[]').filter(v=>v!==n);localStorage.setItem('prl-kit-speakers',JSON.stringify(a));
     localStorage.setItem('prl-kit-speakers-info',JSON.stringify(JSON.parse(localStorage.getItem('prl-kit-speakers-info')||'[]').filter(s=>s.n!==n)))}catch(e){}}return r}}
-  sync2();addEventListener('storage',e=>{if(e.key==='prl-saved'||e.key==='prl-kit-speakers-info')sync2()});addEventListener('focus',sync2);setInterval(sync2,4000)})();
+  sync2();addEventListener('storage',e=>{if(e.key==='prl-saved'||e.key==='prl-kit-speakers-info')sync2()});/* audit 10 Dec (V9) */let sg='';const sgN=()=>{try{return JSON.stringify(P.qGet('prl-saved'))+'|'+localStorage.getItem('prl-kit-speakers-info')}catch(e){return ''}};sg=sgN();const chk=()=>{const n=sgN();if(n!==sg){sg=n;sync2()}};addEventListener('focus',chk);setInterval(chk,4000)})();
  // Daniel, 11 Nov: "This week, near you" shows 8 places, then "See more"
  (()=>{const N=8;let open=false;
   const cut=()=>{const tw=document.querySelector('#agenda .tw'),old=document.getElementById('twMore');if(old)old.remove();if(!tw)return;
@@ -2227,7 +2240,7 @@ html body .plansearch .svpills select{width:8.4em!important;text-overflow:ellips
       box.innerHTML = STYLES.map(([v, l, bg, ac]) => `<button type="button" data-s="${v}" aria-pressed="${v === cur}"><i style="background:radial-gradient(circle,${ac} 0 38%,${bg} 40%)"></i>${l}</button>`).join(""); });
   }
   })();
-</script><script>if(parent!==window)document.documentElement.classList.add('inframe')</script><style>html.inframe .phone-kit{display:none!important}@media(max-width:520px){html body .stickybar [data-sub]{padding-left:7px!important;padding-right:7px!important;font-size:13.5px!important}}</style><style>@media (max-width:760px){html body #printsDlg.setp[open]{overflow-y:auto!important;display:block!important}html body #printsDlg .ps-side{overflow:visible!important;padding:14px 14px 10px!important}html body #printsDlg .ps-list{display:flex!important;gap:8px!important;overflow-x:auto!important;padding-bottom:6px;scrollbar-width:thin}html body #printsDlg .ps-list button{flex:none!important;max-width:220px;padding:8px 12px!important}html body #printsDlg .ps-list button small{display:none!important}html body #printsDlg .ps-head{position:sticky;top:0;z-index:3;background:var(--glass2,var(--surface,#fff));padding:10px 14px!important}html body #printsDlg .ps-head b{font-size:18px!important}}</style><style>.sguide{max-width:640px;margin:6px auto 10px;font-size:14px;line-height:1.45;color:var(--muted);text-align:center;text-wrap:balance}.sguide b{color:var(--ink);font-weight:600}.sguide .text-btn{font:inherit;font-weight:600;padding:0;min-height:0;width:auto;display:inline;color:var(--gold2,var(--gold))}</style><style>html body .hero .hero-copy{padding-top:30px!important;padding-bottom:18px!important}html body #finder{padding-top:14px!important}html body #finder .search-head{display:none!important}</style><style>/* check 5 */@media (max-width:760px){html body .svpills .sfield.town{flex:1 1 140px}html body .svpills .sfield.town input#location{flex:1 1 auto;width:0;min-width:0}}</style>
+</script><script>if(parent!==window)document.documentElement.classList.add('inframe')</script><style>html.inframe .phone-kit{display:none!important}@media(max-width:520px){html body .stickybar [data-sub]{padding-left:7px!important;padding-right:7px!important;font-size:13.5px!important}}</style><style>/* audit 10 Dec (V1) */@media screen and (max-width:760px){html body #printsDlg.setp[open]{overflow-y:auto!important;display:block!important}html body #printsDlg .ps-side{overflow:visible!important;padding:14px 14px 10px!important}html body #printsDlg .ps-list{display:flex!important;gap:8px!important;overflow-x:auto!important;padding-bottom:6px;scrollbar-width:thin}html body #printsDlg .ps-list button{flex:none!important;max-width:220px;padding:8px 12px!important}html body #printsDlg .ps-list button small{display:none!important}html body #printsDlg .ps-head{position:sticky;top:0;z-index:3;background:var(--glass2,var(--surface,#fff));padding:10px 14px!important}html body #printsDlg .ps-head b{font-size:18px!important}}</style><style>.sguide{max-width:640px;margin:6px auto 10px;font-size:14px;line-height:1.45;color:var(--muted);text-align:center;text-wrap:balance}.sguide b{color:var(--ink);font-weight:600}.sguide .text-btn{font:inherit;font-weight:600;padding:0;min-height:0;width:auto;display:inline;color:var(--gold2,var(--gold))}</style><style>html body .hero .hero-copy{padding-top:30px!important;padding-bottom:18px!important}html body #finder{padding-top:14px!important}html body #finder .search-head{display:none!important}</style><style>/* check 5 */@media (max-width:760px){html body .svpills .sfield.town{flex:1 1 140px}html body .svpills .sfield.town input#location{flex:1 1 auto;width:0;min-width:0}}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap">
 <style id="rbServe">
 /* rebrand look (restyle_serve.py): Serve keeps its content; colors, font, headings and the section tab bar follow the mockup */
@@ -2277,7 +2290,7 @@ html body [data-crumb=res],html body [data-crumb=res] + span{display:none!import
 /* check 5 round 2: view switches in the same order as Find resources and Speakers (List, Carousel, Grid); Find and My study had Grid first */
 html body :is([data-v6=list],[data-kv=list]){order:1}html body :is([data-v6=car],[data-kv=car]){order:2}html body :is([data-v6=grid],[data-kv=grid]){order:3}
 /* Daniel 17 Nov: the paper showed the Print window on top of the sheet; only the sheets print */
-@media print{html body dialog,html body dialog::backdrop,html body .toast{display:none!important}html body #printRoot{display:block!important}}
+@media print{html body dialog,html body dialog::backdrop,html body .toast{display:none!important}html.printing body #printRoot{display:block!important}/* audit 10 Dec (V10): sheets only when the Print button asked */}
 </style>
 <script>/* Daniel 17 Nov: open windows (top layer) printed over the sheet; close them while printing, reopen after */
 (()=>{let shut=[];addEventListener('beforeprint',()=>{shut=[...document.querySelectorAll('dialog[open]')];shut.forEach(d=>d.close())});
