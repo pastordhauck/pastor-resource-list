@@ -836,7 +836,7 @@ addEventListener("keydown", e => {
     <nav class="tabs" aria-label="Main">
       <button data-go="../" aria-current="page">Resources</button>
       <button data-go="../serve/">Serve</button>
-      <button data-go="../">Map room</button>
+      <button data-go="../#map-room">Map room</button>
     </nav>
   </div>
   <form class="search" id="search" role="search">
@@ -860,10 +860,10 @@ const PHOTO = {"H.M.S. Richards": ["photos/hms_richards.jpg", "Photo: Larry Shar
 (() => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 const IMG = k => k;
 const CARET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>';
-function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+function toast(msg, ms) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), ms || 2600); }
 function closePops() { document.querySelectorAll(".pop,.menu").forEach(p => p.remove()); }
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function myChurch() { try { const h = JSON.parse(localStorage.getItem("prl-homechurch") || "null"); return h ? `${h.n} (${h.p}, ${h.st})` : ""; } catch (e) { return ""; } }
@@ -885,7 +885,7 @@ const detailsHTML = it => `<div class="k">${esc(it[3])}</div><h3>${esc(it[0])}</
 
 const tileHTML = it => it[2] ? `<img src="${IMG(it[2])}" alt="">` : `<span class="mono">${esc(it[0].split(" ").map(w => w[0]).slice(0, 2).join(""))}</span>`;
 function featRow(title, n, items, key) {
-  FROWS[key] = items; const mid = Math.min(S.feats[key] ?? 2, items.length - 1);
+  FROWS[key] = items; const mid = S.feats[key] = Math.min(S.feats[key] ?? 2, items.length - 1);
   return `<section class="row featrow" data-key="${key}"><div class="rowh"><h2>${esc(title)}</h2><div class="rr">${S.seeKey(key) ? `<button class="seeall" data-see="${S.seeKey(key)}">See all ${n} ›</button>` : `<span class="seeall" style="color:var(--muted);font-weight:500">${n.toLocaleString()} ${n === 1 ? "speaker" : "speakers"}</span>`}</div></div>
     <div class="feat"><button class="arrow" data-feat="-1" aria-label="Previous">‹</button><div class="fwin"><div class="ftrack">${items.map((it, i) => `<button class="fcard ${i === mid ? "mid" : ""}" data-fi="${i}"${i === mid ? ' aria-current="true"' : ""}>${tileHTML(it)}<div><b>${esc(it[0])}</b><small>${esc(it[1] || it[3] || "")}&nbsp;</small></div></button>`).join("")}</div></div>
     <button class="arrow" data-feat="1" aria-label="Next">›</button><div class="finfo" aria-live="polite">${detailsHTML(items[mid])}</div></div></section>`;
@@ -1073,6 +1073,8 @@ const PLACEW = {"potomac": "VA MD DC", "chesapeake": "MD DE", "allegheny east": 
   "philadelphia": "PA", "detroit": "MI", "berrien springs": "MI", "minneapolis": "MN", "st paul": "MN", "nashville": "TN", "chattanooga": "TN", "huntsville": "AL",
   "baltimore": "MD", "silver spring": "MD", "takoma park": "MD", "kansas city": "MO", "st louis": "MO", "oklahoma city": "OK", "honolulu": "HI", "new orleans": "LA"};
 Object.keys(PLACEW).forEach(k => PLACEW[k] = PLACEW[k].split(" "));
+// a typed word such as "constructor" must not find a built-in of every object in these lists
+[SSYN, PLACEW, byName].forEach(o => Object.setPrototypeOf(o, null));
 // the word index: word -> speaker ids (any searchable text), name words, tag words; built once
 const VOC = new Map(), NVOC = new Map(), TVOC = new Map(), add = (M, w, id) => { if (w) (M.get(w) || M.set(w, new Set()).get(w)).add(id); };
 D.forEach(x => { x.nw = x.nf.split(" "); x.f.split(" ").forEach(w => add(VOC, w, x.id)); x.nw.forEach(w => (add(NVOC, w, x.id), add(VOC, w, x.id))); x.tg.trim().split(" ").forEach(w => add(TVOC, w, x.id)); });
@@ -1101,7 +1103,9 @@ const passes = (x, skip) => (skip === "cat" || !st.cat || inSec(x, st.cat)) && (
 function ranked(pool) {
   const ck = JSON.stringify([st.q, st.cat, st.state, st.o, st.sort, pool.length]); if (RC.k === ck) { MISS = RC.miss; return RC.r; }   // count() and the page ask twice
   MISS = null;
-  let words = flat(st.q).split(" ").filter(w => w.length > 1 && !SSTOP.has(w)); const qf = flat(st.q), places = [];
+  // "OR", "IN", "ME" typed as capital codes are states, not stop words; in an all-capitals search only when alone or after a comma
+  const asCode = w => { const c = w.toUpperCase(); return !!NAMES[c] && new RegExp(/[a-z]/.test(st.q) ? `\\b${c}\\b` : `(^|,)\\s*${c}\\W*$`).test(st.q); };
+  let words = flat(st.q).split(" ").filter(w => w.length > 1 && (!SSTOP.has(w) || asCode(w))); const qf = flat(st.q), places = [];
   // a conference, big city or state (name, two-word name, code "MN", one slip "Minnesta") becomes a place group: those states first, then their union
   for (let i = 0; i < words.length; i++) for (const n of [3, 2, 1]) { if (i + n > words.length) continue; const g = words.slice(i, i + n).join(" ");
     let sts = PLACEW[g], sure = true;
@@ -1132,14 +1136,17 @@ function ranked(pool) {
   // audit 19 Nov 2026 (item 19): a state named in full ("minnesota") or typed as a capital code ("MN") keeps only that state's speakers;
   // a lower-case 2-letter word ("hi", "ok", "pa") still only ranks. No speaker there (with the topic, when one was asked) -> everyone, ranked.
   if (sure.length) { const inS = pool.filter(x => sure.includes(code(x))); if (inS.length && (!GS.length || inS.some(x => GS.some(m => m.has(x.id))))) pool = inS; }
+  // (not for the codes "IN", "OR", "ME": as words they are in nearly every text)
   // a place: its states 12, their union 6, plus 7 when the text names it ("Loma Linda": CA speakers who mention Loma Linda first)
   const score = x => { let s = x.nf === qf ? 200 : x.nf.includes(qf) && qf.length > 3 ? 80 : 0, tm = 0, pm = 0; const c = code(x);
     for (const m of GS) { const b = m.get(x.id); if (b) { tm++; s += b; } }
-    for (const g of places) { const b = (g.sts.includes(c) ? 12 : c && g.sts.some(t => unionOf(t) === unionOf(c)) ? 6 : 0) + ((" " + x.f + " ").includes(" " + g.join(" ") + " ") ? 7 : 0); if (b) { pm++; s += b; } }
+    for (const g of places) { const b = (g.sts.includes(c) ? 12 : c && g.sts.some(t => unionOf(t) === unionOf(c)) ? 6 : 0) + (!SSTOP.has(g.join(" ")) && (" " + x.f + " ").includes(" " + g.join(" ") + " ") ? 7 : 0); if (b) { pm++; s += b; } }
     if (!tm && !pm) return -1;   // item 7: topic + place, then topic, then place
     return tm * 1000 + pm * 500 + s + (x.tq.includes(qf) ? 40 : 0) + 8 * groups.filter(g => g.some(w => x.tg.includes(" " + w + " "))).length; };
-  const r = words.length + places.length ? pool.map(x => [score(x), x]).filter(a => a[0] >= 0).sort((a, b) => b[0] - a[0] || richness(b[1]) - richness(a[1])).map(a => a[1])
-    : st.sort === "az" ? pool.sort((a, b) => last(a).localeCompare(last(b))) : pool.sort((a, b) => richness(b) - richness(a) || last(a).localeCompare(last(b)));
+  // the chosen sort applies to search results too
+  const az = (a, b) => last(a).localeCompare(last(b));
+  const r = words.length + places.length ? pool.map(x => [score(x), x]).filter(a => a[0] >= 0).sort((a, b) => st.sort === "az" ? az(a[1], b[1]) : b[0] - a[0] || richness(b[1]) - richness(a[1])).map(a => a[1])
+    : pool.sort(st.sort === "az" ? az : (a, b) => richness(b) - richness(a) || az(a, b));
   return done([...r.filter(x => !gone(x) || nameHit(x)), ...r.filter(x => gone(x) && !nameHit(x))], slip && r.length ? {name: st.q.trim(), close: true, sug: []} : null);   // item 9: "women" no longer opens on Ellen G. White
 }
 function sectionList(pool) {
@@ -1180,7 +1187,7 @@ const info = () => { try { saved.clear(); JSON.parse(lsGet("prl-kit-speakers") |
     return {n, line: x.min || x.bio || "Speaker", u: one(x.web) || x.yt || x.av || x.acm || ""}; }))); };
 info();
 addEventListener("storage", e => { if (e.key === "prl-kit-speakers") { info(); redraw(); } if (e.key === "prl-theme" || e.key === "prl-text" || e.key === "prl-style") { S.theme = lsGet("prl-theme") || "light"; S.text = lsGet("prl-text") || "normal"; applyTheme(); } });
-const toggleSave = n => { saved.has(n) ? saved.delete(n) : saved.add(n); lsSet("prl-kit-speakers", JSON.stringify([...saved])); info(); };
+const toggleSave = n => { const flip = () => saved.has(n) ? saved.delete(n) : saved.add(n); flip(); const ok = lsSet("prl-kit-speakers", JSON.stringify([...saved])); if (ok) info(); else flip(); return ok; };   // a failed write is undone here too, or the next good save would carry it
 
 // ---- the Speakers view ----
 const nOpt = () => Object.values(st.o).filter(Boolean).length;
@@ -1240,13 +1247,15 @@ function optMenu(btn) {
   m.innerHTML = items.map(([v, l, on, cls]) => cls === "mh" ? `<div class="mh">${esc(l)}</div>` : `<button role="menuitemradio" class="${cls || ""}" aria-checked="${!!on}" ${v ? `data-pick="${v}"` : ""}>${esc(l)}</button>`).join("");
   placePop(m, btn, false);
 }
-function settings(btn) {
+function settings(btn, at) {
   if (document.querySelector("body > .pop")) { closePops(); return; }
   closePops();
   const p = document.createElement("div"); p.className = "pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Settings");
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${k}=${v}" aria-pressed="${S[k] === v}">${l}</button>`).join("")}</div>`;
   p.innerHTML = `<h4>Theme</h4>${seg("theme", [["light","Light"],["dark","Dark"],["auto","Auto"]])}<h4>Text size</h4>${seg("text", [["normal","Normal"],["large","Larger"]])}<p class="note">Light is the default. Auto follows your device.</p>`;
   placePop(p, btn, true);
+  // keyboard focus goes into the panel: the option just picked, else the current one
+  p.querySelector(at ? `[data-set="${at}"]` : '[aria-pressed="true"]')?.focus({preventScroll: true});
 }
 
 // ---- clicks ----
@@ -1266,19 +1275,19 @@ document.addEventListener("click", e => {
   if ((b = t.closest("[data-view]"))) { S.view = b.dataset.view; lsSet("prl-speakers-view", S.view); st.shown = 24; S.feats = {}; draw(); return; }
   if ((b = t.closest("[data-opt]"))) { optMenu(b); return; }
   if (t.closest("#setBtn")) { settings(t.closest("#setBtn")); return; }
-  if ((b = t.closest("[data-set]"))) { const [k, v] = b.dataset.set.split("="); S[k] = v; lsSet("prl-" + k, v); applyTheme(); closePops(); settings($("#setBtn")); return; }
+  if ((b = t.closest("[data-set]"))) { const [k, v] = b.dataset.set.split("="); S[k] = v; lsSet("prl-" + k, v); applyTheme(); closePops(); settings($("#setBtn"), b.dataset.set); return; }
   if (!t.closest("[data-spk] a") && (b = t.closest("[data-spk]")) && !t.closest("[data-add]")) { openRes(IT(D[+b.dataset.spk])); return; }
   if ((b = t.closest("[data-feat]"))) { const row = b.closest(".featrow"); featTo(row, (S.feats[row.dataset.key] ?? 2) + +b.dataset.feat); return; }
   if ((b = t.closest("[data-fi]"))) { const row = b.closest(".featrow"), it = FROWS[row.dataset.key][+b.dataset.fi], i = +b.dataset.fi; if (i === (S.feats[row.dataset.key] ?? Math.min(2, FROWS[row.dataset.key].length - 1)) || matchMedia("(hover:none)").matches) openRes(it); else featTo(row, i); return; }
   if ((b = t.closest("[data-share]"))) { const n = b.dataset.share, url = spLink(n);
     if (navigator.share) { navigator.share({title: n + " · Speakers", url}).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("Link copied: " + n), () => prompt("Copy this link:", url)); return; }
-  if ((b = t.closest("[data-add]"))) { const n = b.dataset.add; toggleSave(n);
+  if ((b = t.closest("[data-add]"))) { const n = b.dataset.add, ok = toggleSave(n);
     if (S.page) redraw(); else b.textContent = b.closest(".lrow") ? (saved.has(n) ? "✓ Saved" : "+ Save") : saved.has(n) ? "✓ In My study" : "+ Save to My study";
-    toast(saved.has(n) ? `Added “${n}” to My study` : `Removed “${n}”`); return; }
+    toast(!ok ? "Couldn't save. This browser is blocking storage." : saved.has(n) ? `Added “${n}” to My study` : `Removed “${n}”`, ok ? 0 : 5000); return; }
   if (!t.closest("a,button") && (b = t.closest(".finfo"))) { const row = b.closest(".featrow"), items = FROWS[row.dataset.key]; openRes(items[S.feats[row.dataset.key] ?? Math.min(2, items.length - 1)]); return; }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePops();
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const inPop = document.activeElement?.closest?.(".pop"); closePops(); if (inPop) $("#setBtn").focus(); }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".lrow b[role=button]")) { e.preventDefault(); e.target.click(); } });   // audit 10 Dec (S6): List rows open with the keyboard
 // search: as you type (short pause) and on Search
 let tm; const q = $("#q");

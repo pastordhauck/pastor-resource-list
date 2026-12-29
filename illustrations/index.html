@@ -1311,7 +1311,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const len=m=>m<2?"short":m<=5?"medium":"long";
 let saved=[];   // fix21: a first-time visitor starts with nothing saved (the mockup sample is gone)
 try{const s=JSON.parse(localStorage.getItem("ill-saved")||"null");if(Array.isArray(s))saved=s}catch(e){}
-const keep=()=>{try{localStorage.setItem("ill-saved",JSON.stringify(saved))}catch(e){}};{const m=[...new Set(saved.map(s=>(byId(s)||{id:s}).id))];if(m.join("\n")!==saved.join("\n")){saved=m;keep()}}
+let kept=saved;const keep=()=>{try{localStorage.setItem("ill-saved",JSON.stringify(saved));kept=saved;return true}catch(e){saved=kept;return false}};{const m=[...new Set(saved.map(s=>(byId(s)||{id:s}).id))];if(m.join("\n")!==saved.join("\n")){saved=m;keep()}}
 const I={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>',
  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 5 7 7-7 7"/></svg>',
  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
@@ -1423,9 +1423,10 @@ const ILSYN={forgiveness:["forgiv","forgave","pardon"],forgive:["forgiv","forgav
 // tabs5: "3 minute story" keeps stories up to 3 minutes; "short" keeps the Under 2 min ones (same as the length chip).
 // A typed word (4+ letters) no story has gives {miss} and no list ("No story about Kenya yet"), not unrelated stories;
 // in a longer search (4+ words) one such word only adds a note above the list ({part}).
-function found(q0){const vh=window.VERSE&&VERSE.find(q0,ITEMS);if(vh)return vh.length?{miss:null,hit:[],part:null,r:vh}:{miss:[q0.trim()],hit:[],part:null,r:[]};const MIN=/\b(\d+)[ -]?(?:min|mins|minute|minutes|minuto|minutos)\b/,SHORT=/\b(short|quick|brief|corta|corto|breve)\b/g;
+Object.setPrototypeOf(ILSYN,null);
+function found(q0){const MIN=/\b(\d+)[ -]?(?:min|mins|minute|minutes|minuto|minutos)\b/,SHORT=/\b(short|quick|brief|corta|corto|breve)\b/g;
   const mm=q0.match(MIN),sh=SHORT.test(q0),fit=x=>(!mm||x.mins<=+mm[1])&&(!sh||len(x.mins)==="short");
-  const q1=q0.replace(MIN," ").replace(SHORT," "),fl=x=>[[x.t,3],[x.themes,2.5],[x.lesson,1.5],[x.gist,1],[SRC[x.k].one+(x.kids?" children kids child":""),1],[x.by,1]];
+  const q1=q0.replace(MIN," ").replace(SHORT," ");const vh=window.VERSE&&VERSE.find(q1,ITEMS);if(vh)return vh.length?{miss:null,hit:[],part:null,r:vh.filter(fit)}:{miss:[q0.trim()],hit:[],part:null,r:[]};const fl=x=>[[x.t,3],[x.themes,2.5],[x.lesson,1.5],[x.gist,1],[SRC[x.k].one+(x.kids?" children kids child":""),1],[x.by,1]];
   const w=wsearch(ITEMS,q1,fl,ILSYN,ILSTOP)||wsearch(ITEMS,q1,fl,ILSYN,ILFILL);
   const key=w&&w.miss.some(m=>m.length>=4),miss=w&&w.miss.length&&(!w.length||key&&(w.words<=3||w.miss.length*2>=w.words))?w.miss:null;
   return {miss,hit:miss&&w.length?w.hit:[],part:!miss&&key?w.miss:null,r:miss?[]:(w||(mm||sh?ITEMS.slice().sort((a,b)=>a.mins-b.mins):[])).filter(fit)}}
@@ -1463,7 +1464,7 @@ document.addEventListener("click",e=>{
   const o=e.target.closest("[data-open]");if(o){location.hash="s-"+o.dataset.open;return}
   const g=e.target.closest("[data-go]");if(g){const v=g.dataset.go;if(v==="back"){window.illIn?history.back():location.hash="home"}else location.hash=v;return}
   if(e.target.closest("#more")){const x=byId(location.hash.slice(3));document.getElementById("gist").textContent=x.gist;return}
-  if(e.target.closest("#save")){const id=byId(location.hash.slice(3)).id;const on=saved.includes(id);saved=on?saved.filter(s=>s!==id):[id,...saved];keep();render();toast(on?`Removed from ${STUDY}`:`Saved to ${STUDY}`)}
+  if(e.target.closest("#save")){const id=byId(location.hash.slice(3)).id;const on=saved.includes(id);saved=on?saved.filter(s=>s!==id):[id,...saved];const ok=keep();render();toast(ok?(on?`Removed from ${STUDY}`:`Saved to ${STUDY}`):"Couldn't save. This browser is blocking storage.",ok?0:5000)}
 });
 // phone shelves: the book at the start of the shelf you're looking at lifts, and its short summary shows in the bar
 const peek=document.getElementById("peek");
@@ -1495,7 +1496,7 @@ function setHot(r){if(!pcCar())return;const h=hotOf(r);r.querySelectorAll(".item
 function centerOn(r,it){r.scrollTo({left:it.offsetLeft-r.offsetLeft+it.offsetWidth/2-r.clientWidth/2,behavior:"smooth"})}
 function fillInfo(r,it){const box=r.closest(".dwrap")?.querySelector(".info");if(!box||!it)return;const x=byId(it.dataset.open);if(!x||box.dataset.id===x.id)return;box.dataset.id=x.id;const on=saved.includes(x.id);
   box.innerHTML=`<span class="k">${esc(SRC[x.k].one)} · ${x.mins} min</span><h3>${esc(x.t)}</h3><p>${esc(brief(x))}</p><p class="pt"><b>Point:</b> ${esc(x.lesson)}</p><div class="acts"><button class="gold" data-isave="${x.id}">${on?`✓ In ${STUDY}`:`+ Save to ${STUDY}`}</button><button data-open="${x.id}">Open story</button></div>`}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-isave]");if(!b)return;e.stopPropagation();const id=b.dataset.isave,on=saved.includes(id);saved=on?saved.filter(s=>s!==id):[id,...saved];keep();b.textContent=on?`+ Save to ${STUDY}`:`✓ In ${STUDY}`;toast(on?`Removed from ${STUDY}`:`Saved to ${STUDY}`)},true);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-isave]");if(!b)return;e.stopPropagation();const id=b.dataset.isave,on=saved.includes(id);saved=on?saved.filter(s=>s!==id):[id,...saved];const ok=keep();b.textContent=!saved.includes(id)?`+ Save to ${STUDY}`:`✓ In ${STUDY}`;toast(ok?(on?`Removed from ${STUDY}`:`Saved to ${STUDY}`):"Couldn't save. This browser is blocking storage.",ok?0:5000)},true);
 if(0)document.addEventListener("mouseover",e=>{if(!pcCar())return;const it=e.target.closest(".rowwrap .item[data-open]");if(it)fillInfo(it.closest(".row"),it)});
 if(0)document.addEventListener("mouseout",e=>{if(!pcCar())return;const r=e.target.closest(".rowwrap .row");if(r&&!r.contains(e.relatedTarget))fillInfo(r,r.querySelector(".item.hot"))});
 // PC carousel: clicking a side book slides it to the middle (like Resources); clicking the middle book opens it
@@ -1520,7 +1521,7 @@ document.addEventListener("mouseout",e=>{const it=e.target.closest(".item[data-o
 addEventListener("scroll",()=>hov.classList.remove("on"),true);addEventListener("hashchange",()=>hov.classList.remove("on"));
 document.getElementById("v2btn").onclick=()=>{V2=!V2;try{localStorage.setItem("ill-v2",V2?"1":"0")}catch(e){}applyV2();const y=scrollY;render();scrollTo(0,y);toast(V2?"Showing the changes":"Showing ours")};
 applyV2();
-let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1600)}
+let tt;function toast(m,ms){const t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),ms||1600)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 render();
 </script>
@@ -1531,3 +1532,4 @@ addEventListener("hashchange",()=>setTimeout(()=>{const bk=document.querySelecto
   else if(from&&kbd){const b=document.querySelectorAll(`[data-open="${from[0]}"]`)[from[1]];if(b)b.focus();from=null}},60));
 addEventListener("keydown",e=>{const bk=e.key==="Escape"&&/^#s-/.test(location.hash)&&document.querySelector('.hero [data-go="back"]');if(bk){e.preventDefault();bk.click()}})})();
 addEventListener("hashchange",()=>window.illIn=true)   /* audit 10 Dec (S11): the page has moved inside itself, so story Back may use history.back() */</script>
+<script>addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rbmain],[data-rt]"),to=b&&{res:"../",serve:"../serve/",map:"../#map-room",spk:"../speakers/"}[b.dataset.rbmain||b.dataset.rt];if(to)location.href=to})</script>
